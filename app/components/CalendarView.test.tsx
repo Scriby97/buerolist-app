@@ -22,6 +22,23 @@ describe('CalendarView', () => {
     vi.useRealTimers()
   })
 
+  describe('Abwesenheiten', () => {
+    it('zeigt das Kuerzel des Grundes im Tagesfeld und nennt den Grund im Label', () => {
+      render(
+        <CalendarView
+          events={[
+            { id: 'e1', title: 'Projekt', start: '2026-09-15T07:00:00', end: '2026-09-15T12:00:00' },
+            { id: 'a1', title: 'Krankheit', start: '2026-09-15T13:00:00', end: '2026-09-15T17:00:00', badge: 'K' },
+          ]}
+        />,
+      )
+      const day = screen.getByRole('button', { name: /15\. September/ })
+      expect(day.textContent).toContain('K')
+      expect(day.textContent).toContain('9.00') // Abwesenheit zaehlt im Tagestotal mit
+      expect(day.getAttribute('aria-label')).toContain('Krankheit')
+    })
+  })
+
   describe('onVisibleRangeChange', () => {
     it('reports the whole month grid (incl. adjacent days) on mount', () => {
       const onRange = vi.fn()

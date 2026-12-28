@@ -19,6 +19,11 @@ export interface CalendarEvent {
   end: string;
   /** Erkennungsfarbe des Projekts (Punkt im Tagesfeld) */
   color?: EntityColor;
+  /**
+   * Abwesenheit: Kuerzel (z.B. "K" fuer Krankheit), rot oben rechts im
+   * Tagesfeld statt eines Punkts; title ist der ausgeschriebene Grund.
+   */
+  badge?: string;
 }
 
 interface Props {
@@ -107,14 +112,29 @@ export default function CalendarView({ events, selectedDate, onSelectDate, onVis
   // Pro Tag: Anzahl Eintraege und Summe der Minuten (Eintraege gehen nicht
   // ueber Mitternacht - der Starttag zaehlt).
   const summaryByDay = useMemo(() => {
-    const map = new Map<string, { count: number; minutes: number; colors: (EntityColor | undefined)[] }>();
+    type DaySummary = {
+      count: number;
+      minutes: number;
+      colors: (EntityColor | undefined)[];
+      badges: { label: string; title: string }[];
+    };
+    const map = new Map<string, DaySummary>();
     [...events]
       .sort((a, b) => a.start.localeCompare(b.start))
       .forEach((ev) => {
         const key = new Date(ev.start).toDateString();
         const minutes = Math.max(0, Math.round((new Date(ev.end).getTime() - new Date(ev.start).getTime()) / 60_000));
-        const current = map.get(key) ?? { count: 0, minutes: 0, colors: [] };
-        map.set(key, { count: current.count + 1, minutes: current.minutes + minutes, colors: [...current.colors, ev.color] });
+        const current = map.get(key) ?? { count: 0, minutes: 0, colors: [], badges: [] };
+        map.set(key, {
+          count: current.count + 1,
+          minutes: current.minutes + minutes,
+          // Abwesenheiten erscheinen als Kuerzel statt als Punkt
+          colors: ev.badge ? current.colors : [...current.colors, ev.color],
+          badges:
+            ev.badge && !current.badges.some((b) => b.title === ev.title)
+              ? [...current.badges, { label: ev.badge, title: ev.title }]
+              : current.badges,
+        });
       });
     return map;
   }, [events]);
@@ -136,6 +156,7 @@ export default function CalendarView({ events, selectedDate, onSelectDate, onVis
     const ariaLabel = [
       d.toLocaleDateString(dateLocale, { weekday: 'long', day: 'numeric', month: 'long' }),
       summary ? t('dayEntries', { count: summary.count, total: formatDecimalHours(summary.minutes) }) : t('dayNoEntries'),
+      ...(summary?.badges.map((b) => b.title) ?? []),
     ].join(': ');
     return (
       <button
@@ -150,7 +171,22 @@ export default function CalendarView({ events, selectedDate, onSelectDate, onVis
             : `border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 ${dimmed ? 'text-zinc-400 bg-zinc-50 dark:bg-zinc-900/50' : ''}`
         }`}
       >
-        <span className={`text-[10px] sm:text-xs font-semibold ${isToday ? 'text-blue-600 dark:text-blue-400' : ''}`}>{label}</span>
+        <span className="flex items-start justify-between gap-0.5">
+          <span className={`text-[10px] sm:text-xs font-semibold ${isToday ? 'text-blue-600 dark:text-blue-400' : ''}`}>{label}</span>
+          {summary && summary.badges.length > 0 && (
+            <span className="flex gap-0.5" aria-hidden="true">
+              {summary.badges.slice(0, 2).map((badge) => (
+                <span
+                  key={badge.title}
+                  title={badge.title}
+                  className="flex h-4 min-w-4 sm:h-5 sm:min-w-5 items-center justify-center rounded px-0.5 bg-red-600 dark:bg-red-500 text-[10px] sm:text-xs font-bold leading-none text-white"
+                >
+                  {badge.label}
+                </span>
+              ))}
+            </span>
+          )}
+        </span>
         {summary && (
           <span className="mt-auto flex flex-col items-start gap-0.5 sm:gap-1">
             <span className="text-[11px] sm:text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">

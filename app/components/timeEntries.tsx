@@ -387,7 +387,7 @@ const MyEntries: FC = () => {
         end: entry.endAt,
         color: projectColor(entry.project.customerNumber, entry.project.number),
       })),
-      // Abwesenheiten zaehlen im Tagestotal mit (neutrale Farbe)
+      // Abwesenheiten zaehlen im Tagestotal mit und erscheinen als rotes Kuerzel
       ...calendarAbsences.map((absence) => {
         const start = absenceDay(absence);
         return {
@@ -396,6 +396,8 @@ const MyEntries: FC = () => {
           start: start.toISOString(),
           end: new Date(start.getTime() + absence.minutes * 60_000).toISOString(),
           color: ABSENCE_COLOR,
+          // Anfangsbuchstabe des Grundes, z.B. "K" fuer Krankheit
+          badge: absence.reason.name.trim().charAt(0).toUpperCase() || '?',
         };
       }),
     ],
