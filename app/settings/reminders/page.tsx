@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -9,6 +9,7 @@ import { useToast } from '@/lib/hooks/useToast'
 import { ToastContainer } from '@/app/components/Toast'
 import Breadcrumbs from '@/app/components/Breadcrumbs'
 import { getReminderSettings, updateReminderSettings } from '@/lib/api/notifications'
+import { useDateLocale } from '@/lib/i18n/formatDate'
 import { ensurePushSubscription, PushPermissionError } from '@/lib/notifications/pushSubscription'
 import { useApiErrorMessage } from '@/lib/i18n/useApiErrorMessage'
 import { TimeInput } from '@/app/components/TimeInput'
@@ -28,6 +29,21 @@ export default function SettingsRemindersPage() {
   // gleich darauf vom Server ueberschrieben.
   const [enabled, setEnabled] = useState(false)
   const [time, setTime] = useState('17:30')
+  // ISO-Wochentage (1 = Montag ... 7 = Sonntag), wie beim Wecker an- und abwaehlbar
+  const [weekdays, setWeekdays] = useState<number[]>([1, 2, 3, 4, 5])
+  const dateLocale = useDateLocale()
+  // Kurze Namen aus dem Kalender der App-Sprache: 1.1.2024 war ein Montag
+  const weekdayLabels = useMemo(
+    () =>
+      [1, 2, 3, 4, 5, 6, 7].map((day) => ({
+        day,
+        short: new Date(2024, 0, day).toLocaleDateString(dateLocale, { weekday: 'short' }).replace('.', ''),
+        long: new Date(2024, 0, day).toLocaleDateString(dateLocale, { weekday: 'long' }),
+      })),
+    [dateLocale],
+  )
+  const toggleWeekday = (day: number) =>
+    setWeekdays((prev) => (prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day].sort((a, b) => a - b)))
   const [supported, setSupported] = useState(true)
 
   useEffect(() => {
@@ -53,6 +69,7 @@ export default function SettingsRemindersPage() {
         const settings = await getReminderSettings()
         setEnabled(settings.enabled)
         setTime(settings.reminderTime)
+        if (settings.weekdays) setWeekdays(settings.weekdays)
       } catch (err) {
         const message = getApiErrorMessage(err, t('loadError'))
         showToast(message, 'error')
@@ -77,7 +94,7 @@ export default function SettingsRemindersPage() {
       if (enabled) {
         await ensurePushSubscription()
       }
-      await updateReminderSettings(enabled, time)
+      await updateReminderSettings(enabled, time, weekdays)
       showToast(t('saveSuccess'), 'success')
     } catch (err) {
       const message =
@@ -169,6 +186,36 @@ export default function SettingsRemindersPage() {
                 </div>
               </div>
 
+              <div>
+                <div className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">{t('weekdaysLabel')}</div>
+                <div className="flex flex-wrap gap-2" role="group" aria-label={t('weekdaysLabel')}>
+                  {weekdayLabels.map(({ day, short, long }) => {
+                    const active = weekdays.includes(day)
+                    return (
+                      <button
+                        key={day}
+                        type="button"
+                        aria-pressed={active}
+                        aria-label={long}
+                        title={long}
+                        disabled={!enabled}
+                        onClick={() => toggleWeekday(day)}
+                        className={`h-11 w-11 rounded-full text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+                          active
+                            ? 'bg-brown-600 text-white'
+                            : 'border border-zinc-300 dark:border-zinc-600 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700'
+                        }`}
+                      >
+                        {short}
+                      </button>
+                    )
+                  })}
+                </div>
+                {enabled && weekdays.length === 0 && (
+                  <p className="mt-2 text-xs text-red-700 dark:text-red-300">{t('weekdaysNoneHint')}</p>
+                )}
+              </div>
+
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
                 {t('workdayFromScheduleHint')}{' '}
                 <Link href="/settings/work-schedule" className="text-blue-600 dark:text-blue-400 hover:underline">
@@ -178,7 +225,7 @@ export default function SettingsRemindersPage() {
 
               <button
                 onClick={handleSave}
-                disabled={saving || (enabled && !time)}
+                disabled={saving || (enabled && (!time || weekdays.length === 0))}
                 className="px-5 py-2.5 bg-brown-600 text-white font-semibold rounded-lg hover:bg-brown-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {saving ? t('saving') : t('saveButton')}

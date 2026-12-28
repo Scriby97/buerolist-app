@@ -8,6 +8,8 @@ export interface EntryReminder {
   enabled: boolean
   reminderTime: string
   timezone: string
+  /** ISO-Wochentage, an denen erinnert wird (1 = Montag ... 7 = Sonntag) */
+  weekdays?: number[]
 }
 
 export async function getReminderSettings(): Promise<EntryReminder> {
@@ -20,10 +22,11 @@ export async function getReminderSettings(): Promise<EntryReminder> {
   return response.json()
 }
 
-export async function updateReminderSettings(enabled: boolean, time: string): Promise<EntryReminder> {
+/** weekdays weglassen = auf dem Server unveraendert lassen (neu: Montag bis Freitag) */
+export async function updateReminderSettings(enabled: boolean, time: string, weekdays?: number[]): Promise<EntryReminder> {
   const response = await authenticatedFetch(buildApiUrl('/notifications/reminder'), {
     method: 'PUT',
-    body: JSON.stringify({ enabled, time }),
+    body: JSON.stringify({ enabled, time, weekdays }),
   })
 
   if (!response.ok) {
