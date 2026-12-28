@@ -14,6 +14,10 @@ export interface Customer {
   address?: string | null
   createdAt: string
   updatedAt: string
+  /** Nur in der Kundenliste: aktive (offene) Projekte */
+  openProjectCount?: number
+  /** Nur in der Kundenliste: alle Projekte */
+  projectCount?: number
 }
 
 export interface CustomerProjectSummary {

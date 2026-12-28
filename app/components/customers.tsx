@@ -21,7 +21,10 @@ interface CustomerItemProps {
   onSelect: (id: string) => void;
 }
 
-const CustomerItem: FC<CustomerItemProps> = ({ customer, onSelect }) => (
+const CustomerItem: FC<CustomerItemProps> = ({ customer, onSelect }) => {
+  const t = useTranslations('customersOverview');
+  const total = customer.projectCount;
+  return (
   <button
     onClick={() => onSelect(customer.id)}
     className="w-full text-left rounded-lg border border-zinc-200 dark:border-zinc-700 p-4 hover:shadow-md hover:border-blue-300 dark:hover:border-blue-600 transition-all flex items-center gap-3"
@@ -53,11 +56,31 @@ const CustomerItem: FC<CustomerItemProps> = ({ customer, onSelect }) => (
         </div>
       )}
     </div>
+    {/* Offene zu allen Projekten - fehlt bei aelteren Backends */}
+    {total !== undefined && (
+      <span
+        title={t('projectCountTitle')}
+        className={`shrink-0 rounded-full px-2.5 py-1 text-xs tabular-nums whitespace-nowrap ${
+          (customer.openProjectCount ?? 0) > 0
+            ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-800 dark:text-blue-200'
+            : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400'
+        }`}
+      >
+        {total === 0
+          ? t('noProjectsShort')
+          : t.rich('projectCount', {
+              open: customer.openProjectCount ?? 0,
+              total,
+              b: (chunks) => <span className="font-semibold">{chunks}</span>,
+            })}
+      </span>
+    )}
     <svg className="w-5 h-5 shrink-0 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
       <path d="M9 18l6-6-6-6" />
     </svg>
   </button>
-);
+  );
+};
 
 const Customers: FC = () => {
   const { isAdmin } = useAuth();

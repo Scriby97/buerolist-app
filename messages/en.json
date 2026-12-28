@@ -156,7 +156,10 @@
     "addCustomerButton": "Add customer",
     "loadError": "Error loading customers",
     "searchPlaceholder": "Search customer (name, number, address...)",
-    "noSearchMatches": "No customer found."
+    "noSearchMatches": "No customer found.",
+    "projectCount": "<b>{open}</b> of {total} open",
+    "noProjectsShort": "No projects",
+    "projectCountTitle": "Open projects out of all projects of this customer"
   },
   "customerDetail": {
     "backLink": "← Back to customers",
