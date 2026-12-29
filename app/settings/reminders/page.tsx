@@ -188,7 +188,8 @@ export default function SettingsRemindersPage() {
 
               <div>
                 <div className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">{t('weekdaysLabel')}</div>
-                <div className="flex flex-wrap gap-2" role="group" aria-label={t('weekdaysLabel')}>
+                {/* Alle sieben Tage auf einer Zeile, auch auf schmalen Handys */}
+                <div className="grid max-w-sm grid-cols-7 gap-1.5 sm:gap-2" role="group" aria-label={t('weekdaysLabel')}>
                   {weekdayLabels.map(({ day, short, long }) => {
                     const active = weekdays.includes(day)
                     return (
@@ -200,7 +201,7 @@ export default function SettingsRemindersPage() {
                         title={long}
                         disabled={!enabled}
                         onClick={() => toggleWeekday(day)}
-                        className={`h-11 w-11 rounded-full text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+                        className={`aspect-square w-full rounded-full text-xs sm:text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                           active
                             ? 'bg-brown-600 text-white'
                             : 'border border-zinc-300 dark:border-zinc-600 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700'
