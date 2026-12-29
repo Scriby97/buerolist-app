@@ -60,10 +60,10 @@ const CustomerItem: FC<CustomerItemProps> = ({ customer, onSelect }) => {
     {total !== undefined && (
       <span
         title={t('projectCountTitle')}
-        className={`shrink-0 rounded-full px-2.5 py-1 text-xs tabular-nums whitespace-nowrap ${
+        className={`shrink-0 tabular-nums whitespace-nowrap ${
           (customer.openProjectCount ?? 0) > 0
-            ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-800 dark:text-blue-200'
-            : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400'
+            ? 'text-sm font-semibold text-blue-600 dark:text-blue-400'
+            : 'text-xs text-zinc-400 dark:text-zinc-500'
         }`}
       >
         {total === 0
